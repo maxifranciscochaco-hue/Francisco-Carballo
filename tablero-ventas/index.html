@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero de cierre de ventas</title>
+<meta name="claude:search" content="Tablero de ventas para una agencia publicitaria con gráficos de ventas mensuales contra meta, embudo comercial y ventas por servicio. Se editan los números en tablas y los gráficos se actualizan al instante. Sirve para hacer el cierre mensual o anual de ventas. También conocido como dashboard de ventas o informe de cierre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: encabezado, fila de indicadores, gráficos en rejilla de 2 columnas, tablas de datos al final */
+:root{
+  color-scheme:light;
+  --bg:#f4f5f7; --surface:#ffffff; --ink:#16181d; --ink2:#5d6470; --line:#e3e6ea; --grid:#eceef1;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --good:#0b7a3b; --bad:#c2312d;
+  --display:'Fraunces',Georgia,serif; --body:'Instrument Sans',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#101215; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --line:#2c2f34; --grid:#26292e;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --good:#3ecf74; --bad:#ef6b68;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#101215; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --line:#2c2f34; --grid:#26292e;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --good:#3ecf74; --bad:#ef6b68;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:20px}
+h1{font-family:var(--display);font-size:30px;line-height:1.1;margin:0;text-wrap:balance}
+.sub{color:var(--ink2);margin:6px 0 0;font-size:14px}
+button{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ink2)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .l{color:var(--ink2);font-size:13px}
+.kpi .v{font-family:var(--display);font-size:28px;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:13px;margin-top:2px;color:var(--ink2)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.pill.ok{color:var(--good)} .pill.no{color:var(--bad)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.card.wide{grid-column:1/-1}
+.card h2{font-size:16px;margin:0 0 2px}
+.card p.n{margin:0 0 10px;color:var(--ink2);font-size:13px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-bottom:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.dash{height:0;width:16px;border-top:2px dashed var(--ink2);border-radius:0;vertical-align:3px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--ink2);font-family:var(--body);font-size:12px}
+svg text.val{fill:var(--ink);font-weight:600}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .08s;z-index:5;white-space:nowrap}
+.tbls{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:12px;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--ink2);font-size:12px;text-align:left;padding:4px 6px}
+td{padding:3px 6px;border-top:1px solid var(--line)}
+td.name{color:var(--ink)}
+input[type=number]{width:100%;min-width:70px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;text-align:right}
+.scroll{overflow-x:auto}
+.foot{color:var(--ink2);font-size:12px;margin-top:16px}
+@media (max-width:820px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .grid,.tbls{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.tip{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Tablero de cierre de ventas</h1>
+      <p class="sub">Año 2026 · Cifras de ejemplo: reemplázalas en las tablas del final y los gráficos se actualizan.</p>
+    </div>
+    <button id="reset" type="button">Restaurar ejemplo</button>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="Indicadores"></section>
+
+  <section class="grid">
+    <div class="card wide">
+      <h2>Ventas mensuales frente a la meta</h2>
+      <p class="n">Cada barra es lo vendido en el mes. La línea punteada marca la meta de ese mes.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Ventas</span><span><i class="dash"></i>Meta</span></div>
+      <div id="c-month"></div>
+    </div>
+    <div class="card">
+      <h2>Embudo comercial del mes</h2>
+      <p class="n">De cada etapa a la siguiente: el porcentaje es la conversión.</p>
+      <div id="c-funnel"></div>
+    </div>
+    <div class="card">
+      <h2>Ventas por servicio</h2>
+      <p class="n">Del mayor al menor, con su peso sobre el total.</p>
+      <div id="c-serv"></div>
+    </div>
+  </section>
+
+  <section class="tbls" aria-label="Datos editables">
+    <div class="card"><h2>Ventas y meta por mes</h2>
+      <div class="scroll"><table id="t-month"></table></div></div>
+    <div class="card"><h2>Embudo del mes</h2>
+      <div class="scroll"><table id="t-funnel"></table></div></div>
+    <div class="card"><h2>Ventas por servicio</h2>
+      <div class="scroll"><table id="t-serv"></table></div></div>
+  </section>
+  <p class="foot">Los datos se guardan solo en este navegador. Toma una captura de pantalla o copia las cifras para el informe.</p>
+</div>
+<div class="tip" id="tip" role="status"></div>
+
+<script>
+var KEY='tablero-ventas-v1';
+var DEFAULT={
+  months:[['Ene',18000,20000],['Feb',21500,20000],['Mar',24000,22000],['Abr',19800,22000],['May',26500,24000],['Jun',28200,24000],
+          ['Jul',25100,26000],['Ago',29800,26000],['Sep',31200,28000],['Oct',27600,28000],['Nov',33400,30000],['Dic',24800,30000]],
+  funnel:[['Leads',240],['Contactados',168],['Reuniones',72],['Propuestas',38],['Cierres',14]],
+  serv:[['Branding',68000],['Redes sociales',92000],['Campañas pagadas',81000],['Producción audiovisual',54000],['Web y SEO',33400]]
+};
+var S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.months||S.months.length!==12)S=JSON.parse(JSON.stringify(DEFAULT));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+var fmt=function(n){return '$'+Math.round(n).toLocaleString('de-DE')};
+var short=function(n){return n>=1000?'$'+(n/1000).toLocaleString('es',{maximumFractionDigits:1})+' mil':'$'+n};
+function nice(max){var p=Math.pow(10,Math.floor(Math.log10(max))),f=max/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=4?4:f<=5?5:10)*p}
+function el(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+function kpis(){
+  var tv=0,tg=0,last=-1;
+  S.months.forEach(function(m,i){tv+=m[1];tg+=m[2];if(m[1]>0)last=i});
+  var cum=tv/tg*100, f=S.funnel, leads=f[0][1], won=f[f.length-1][1];
+  var rate=leads?won/leads*100:0;
+  var lastSales=last>=0?S.months[last][1]:0, ticket=won?lastSales/won:0;
+  var ok=tv>=tg;
+  el('kpis').innerHTML=
+   k('Ventas del año',fmt(tv),'Meta anual '+fmt(tg))+
+   k('Cumplimiento de meta',cum.toFixed(1)+'%','<span class="pill '+(ok?'ok':'no')+'">'+(ok?'▲ Meta superada':'▼ Bajo la meta')+'</span> '+(ok?'+':'−')+fmt(Math.abs(tv-tg)))+
+   k('Tasa de cierre',rate.toFixed(1)+'%',won+' cierres de '+leads+' leads')+
+   k('Ticket promedio',fmt(ticket),'Ventas de '+(last>=0?S.months[last][0]:'—')+' ÷ cierres del mes');
+  function k(l,v,d){return '<div class="kpi"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="d">'+d+'</div></div>'}
+}
+
+function chartMonth(){
+  var W=720,H=300,L=70,R=10,T=14,B=30,pw=W-L-R,ph=H-T-B;
+  var max=nice(Math.max.apply(null,S.months.map(function(m){return Math.max(m[1],m[2])}))||1);
+  var y=function(v){return T+ph-v/max*ph}, bw=pw/12;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Ventas mensuales frente a la meta">';
+  for(var i=0;i<=4;i++){var v=max/4*i;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--grid)"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+(v?short(v):'0')+'</text>'}
+  var pts=[];
+  S.months.forEach(function(m,i){
+    var x=L+i*bw+bw*0.2,w=bw*0.6,h=Math.max(0,m[1]/max*ph),cx=L+i*bw+bw/2;
+    if(h>0)s+='<path d="M'+x+' '+(T+ph)+'V'+(T+ph-h+4)+'Q'+x+' '+(T+ph-h)+' '+(x+4)+' '+(T+ph-h)+'H'+(x+w-4)+'Q'+(x+w)+' '+(T+ph-h)+' '+(x+w)+' '+(T+ph-h+4)+'V'+(T+ph)+'Z" fill="var(--s1)"/>';
+    s+='<text x="'+cx+'" y="'+(H-10)+'" text-anchor="middle">'+esc(m[0])+'</text>';
+    pts.push(cx+','+y(m[2]));
+  });
+  s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="5 4"/>';
+  S.months.forEach(function(m,i){
+    var cx=L+i*bw+bw/2, d=m[1]-m[2], pct=m[2]?m[1]/m[2]*100:0;
+    s+='<circle cx="'+cx+'" cy="'+y(m[2])+'" r="3.5" fill="var(--surface)" stroke="var(--ink2)" stroke-width="2"/>';
+    s+='<rect x="'+(L+i*bw)+'" y="'+T+'" width="'+bw+'" height="'+ph+'" fill="transparent" data-tip="'+esc(m[0])+': '+fmt(m[1])+' · meta '+fmt(m[2])+' · '+pct.toFixed(0)+'% ('+(d>=0?'+':'−')+fmt(Math.abs(d))+')"/>';
+  });
+  el('c-month').innerHTML=s+'</svg>';
+}
+
+function chartFunnel(){
+  var f=S.funnel,W=480,rowH=52,H=f.length*rowH+4,L=104,R=60,pw=W-L-R,max=f[0][1]||1;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Embudo comercial">';
+  f.forEach(function(r,i){
+    var yy=i*rowH+4,w=Math.max(2,r[1]/max*pw),conv=i?(f[i-1][1]?r[1]/f[i-1][1]*100:0):null;
+    s+='<text x="'+(L-10)+'" y="'+(yy+22)+'" text-anchor="end">'+esc(r[0])+'</text>';
+    s+='<rect x="'+L+'" y="'+yy+'" width="'+w+'" height="30" rx="4" fill="var(--s1)" data-tip="'+esc(r[0])+': '+r[1]+(conv!==null?' · '+conv.toFixed(0)+'% de la etapa anterior':'')+'"/>';
+    s+='<text class="val" x="'+(L+w+8)+'" y="'+(yy+20)+'">'+r[1]+'</text>';
+    if(conv!==null)s+='<text x="'+(L+4)+'" y="'+(yy+-1+rowH-12)+'" style="font-size:11px">↓ '+conv.toFixed(0)+'% pasa a la siguiente</text>';
+  });
+  el('c-funnel').innerHTML=s+'</svg>';
+}
+
+function chartServ(){
+  var a=S.serv.slice().sort(function(x,y){return y[1]-x[1]}),tot=a.reduce(function(t,r){return t+r[1]},0)||1;
+  var W=480,rowH=44,H=a.length*rowH,L=150,R=90,pw=W-L-R,max=a[0][1]||1;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Ventas por servicio">';
+  a.forEach(function(r,i){
+    var yy=i*rowH+6,w=Math.max(2,r[1]/max*pw),p=r[1]/tot*100;
+    s+='<text x="'+(L-10)+'" y="'+(yy+19)+'" text-anchor="end">'+esc(r[0])+'</text>';
+    s+='<rect x="'+L+'" y="'+yy+'" width="'+w+'" height="26" rx="4" fill="var(--s1)" data-tip="'+esc(r[0])+': '+fmt(r[1])+' · '+p.toFixed(1)+'% del total"/>';
+    s+='<text class="val" x="'+(L+w+8)+'" y="'+(yy+18)+'">'+short(r[1])+' · '+p.toFixed(0)+'%</text>';
+  });
+  el('c-serv').innerHTML=s+'</svg>';
+}
+
+function tables(){
+  var h='<tr><th>Mes</th><th>Ventas</th><th>Meta</th></tr>';
+  S.months.forEach(function(m,i){h+='<tr><td class="name">'+m[0]+'</td><td><input type="number" min="0" step="100" id="m'+i+'v" data-g="months" data-i="'+i+'" data-j="1" value="'+m[1]+'" aria-label="Ventas '+m[0]+'"></td><td><input type="number" min="0" step="100" id="m'+i+'g" data-g="months" data-i="'+i+'" data-j="2" value="'+m[2]+'" aria-label="Meta '+m[0]+'"></td></tr>'});
+  el('t-month').innerHTML=h;
+  h='<tr><th>Etapa</th><th>Cantidad</th></tr>';
+  S.funnel.forEach(function(r,i){h+='<tr><td class="name">'+r[0]+'</td><td><input type="number" min="0" id="f'+i+'" data-g="funnel" data-i="'+i+'" data-j="1" value="'+r[1]+'" aria-label="'+r[0]+'"></td></tr>'});
+  el('t-funnel').innerHTML=h;
+  h='<tr><th>Servicio</th><th>Ventas</th></tr>';
+  S.serv.forEach(function(r,i){h+='<tr><td class="name">'+r[0]+'</td><td><input type="number" min="0" step="100" id="s'+i+'" data-g="serv" data-i="'+i+'" data-j="1" value="'+r[1]+'" aria-label="'+r[0]+'"></td></tr>'});
+  el('t-serv').innerHTML=h;
+}
+
+function draw(){kpis();chartMonth();chartFunnel();chartServ()}
+document.addEventListener('input',function(e){
+  var t=e.target;if(!t.dataset||!t.dataset.g)return;
+  S[t.dataset.g][+t.dataset.i][+t.dataset.j]=Math.max(0,parseFloat(t.value)||0);
+  save();draw();
+});
+el('reset').addEventListener('click',function(){S=JSON.parse(JSON.stringify(DEFAULT));save();tables();draw()});
+
+var tip=el('tip');
+document.addEventListener('mousemove',function(e){
+  var t=e.target&&e.target.getAttribute&&e.target.getAttribute('data-tip');
+  if(t){tip.textContent=t;tip.style.opacity=1;
+    var x=Math.min(e.clientX+14,window.innerWidth-tip.offsetWidth-8);
+    tip.style.left=x+'px';tip.style.top=(e.clientY+14)+'px'}
+  else tip.style.opacity=0;
+});
+tables();draw();
+</script>
+</body>
+</html>
